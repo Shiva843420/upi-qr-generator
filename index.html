@@ -1,0 +1,56 @@
+<!doctype lang="en">
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>UPI QR Generator</title>
+  <style>
+    :root{font-family:Inter,system-ui,sans-serif;color:#172033;background:#eef3ff}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px}
+    .card{width:min(920px,100%);display:grid;grid-template-columns:1fr 1fr;background:white;border-radius:24px;overflow:hidden;box-shadow:0 18px 50px #27375e22}
+    .form,.result{padding:36px}.form{border-right:1px solid #e7ebf4}.result{display:grid;place-items:center;text-align:center;background:#f8faff}
+    h1{margin:0 0 8px;font-size:28px}p{color:#6c7588;margin:0 0 24px}label{display:block;font-size:14px;font-weight:700;margin:18px 0 8px}
+    input{width:100%;padding:13px 14px;border:1px solid #dbe1ee;border-radius:10px;font-size:16px}input:focus{outline:3px solid #5b68f133;border-color:#5b68f1}
+    button{width:100%;margin-top:22px;border:0;border-radius:12px;padding:14px;background:#5965d8;color:white;font-size:16px;font-weight:800;cursor:pointer}
+    #qrcode{width:260px;height:260px;padding:12px;background:white;border:1px solid #e8ebf3;border-radius:16px;display:grid;place-items:center}
+    #qrcode canvas,#qrcode img{max-width:100%}.hidden{display:none}.hint{font-size:13px}.pay-name{margin:14px 0 4px;font-weight:800;color:#172033}.upi-id{color:#5965d8}
+    @media(max-width:760px){.card{grid-template-columns:1fr}.form{border-right:0;border-bottom:1px solid #e7ebf4}.form,.result{padding:24px}}
+  </style>
+</head>
+<body>
+  <main class="card">
+    <section class="form">
+      <h1>UPI QR Generator</h1><p>Create a payment QR for any UPI ID.</p>
+      <label for="name">Payee name</label><input id="name" value="Your Name" maxlength="50">
+      <label for="upi">UPI ID</label><input id="upi" placeholder="name@upi" autocomplete="off">
+      <label for="amount">Amount (₹, optional)</label><input id="amount" type="number" min="0.01" step="0.01" placeholder="0.00">
+      <label for="note">Description (optional)</label><input id="note" maxlength="80" placeholder="Payment for">
+      <button id="generate">Generate QR</button>
+    </section>
+    <section class="result">
+      <div>
+        <div id="qrcode"><span class="hint">Your QR will appear here</span></div>
+        <div id="details" class="hidden"><div class="pay-name" id="payName"></div><div class="upi-id" id="upiId"></div></div>
+      </div>
+    </section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script>
+    const nameInput=document.querySelector('#name'),upiInput=document.querySelector('#upi'),amountInput=document.querySelector('#amount'),noteInput=document.querySelector('#note');
+    function generate(){
+      const upi=upiInput.value.trim(),name=nameInput.value.trim();
+      if(!upi){upiInput.focus();return}
+      if(!/^[^@\s]+@[^@\s]+$/.test(upi)){alert('Please enter a valid UPI ID');upiInput.focus();return}
+      const params=new URLSearchParams({pa:upi,pn:name,cu:'INR'});
+      const amount=amountInput.value.trim(),note=noteInput.value.trim();
+      if(amount&&Number(amount)>0)params.set('am',Number(amount).toFixed(2));
+      if(note)params.set('tn',note);
+      const qrValue='upi://pay?'+params.toString(),box=document.querySelector('#qrcode');
+      box.innerHTML='';new QRCode(box,{text:qrValue,width:236,height:236,colorDark:'#172033',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.H});
+      document.querySelector('#payName').textContent=name||'UPI Payment';document.querySelector('#upiId').textContent=upi;document.querySelector('#details').classList.remove('hidden');
+    }
+    document.querySelector('#generate').addEventListener('click',generate);
+    document.querySelectorAll('input').forEach(input=>input.addEventListener('keydown',e=>{if(e.key==='Enter')generate()}));
+  </script>
+</body>
+</html>
